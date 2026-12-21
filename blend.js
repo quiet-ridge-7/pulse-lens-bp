@@ -48,12 +48,17 @@ function measurementFeatures(raw,rate,inv){
  const up=columns(waves)
  const stats=[sd(rr)*Math.sqrt(rr.length/(rr.length-1)),delta.length?Math.sqrt(avg(delta.map(a=>a*a))):null,delta.length?med(delta.map(Math.abs)):null]
  const all={blocks:[columns(dyn),up,localFeatures(up)],gauss:columns(g,med),stats:stats.map(a=>a==null?null:Math.log1p(a)),hr:60000/avg(rr)}
- const inputs=ok.map(cnnInput)
- const cnn=cnnModels[rate].map(f=>columns(f.nets.map(net=>columns(inputs.map((ch,i)=>forwardCNN(net,ch,rr[i]/1000))))))
- return {all,cnn,count:ok.length,windowSignal:w}
+ let cachedCNN
+ function getCNN(){
+  if(cachedCNN)return cachedCNN
+  const inputs=ok.map(cnnInput)
+  return cachedCNN=cnnModels[rate].map(f=>columns(f.nets.map(net=>columns(inputs.map((ch,i)=>forwardCNN(net,ch,rr[i]/1000))))))
+ }
+ return {all,get cnn(){return getCNN()},count:ok.length,windowSignal:w}
 }
 function estimateBlend(f,rate,p,mode){
  const all=predictPair(f.all,rate,p)
+ if(mode==='all')return all
  const cnn=columns(f.cnn.map((pair,i)=>{
   if(!p.active)return pair
   const z=[1,...pair,...p.data,f.all.hr]

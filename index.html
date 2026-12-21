@@ -18,7 +18,7 @@
 <div><span>脈拍</span><strong id="pulseValue">—</strong><small>bpm</small></div></div>
 <div id="mixBox" style="margin:12px 0">
 <label for="blend" style="font-weight:600">推定モデル</label>
-<select id="blend" style="width:100%;margin:6px 0"><option value="dual">全拍解析 ＋ CNN</option><option value="triple">6区間 ＋ 全拍解析 ＋ CNN</option></select>
+<select id="blend" style="width:100%;margin:6px 0"><option value="dual">全拍解析 ＋ CNN</option><option value="all">全拍解析のみ</option><option value="triple">6区間 ＋ 全拍解析 ＋ CNN</option></select>
 <div class="small" id="weights"></div><div class="small" id="usedBeats"></div></div>
 <div class="small" id="resultNotice"></div>
 <div class="spread" id="quick"><button type="button" role="switch" id="quickAttr" aria-label="属性を使って再計算" aria-checked="true">属性 ON</button><a href="#profile">属性の入力</a><a href="#result">詳細・CSV</a></div>
@@ -53,7 +53,7 @@
 <div class="small" id="savedState" role="status"></div><p id="hint" class="desc" role="status"></p><small>成人向けの研究用です。4項目がそろうとこのブラウザに自動保存します。属性OFFでも保存内容は残ります。共有端末では使用後にクリアしてください。CSVには属性の使用有無だけを記録します。</small>
 </section>
 <section id="result" class="sub card" hidden><div class="spread"><h2>解析の詳細</h2><span class="pill" id="source"></span></div>
-<p class="desc" id="stats"></p><div id="research"><label><input type="checkbox" id="opt" checked>研究用の血圧推定を表示（最高・最低）</label><p class="small">脈波の形状と拍間隔を使う回帰モデルとCNNを組み合わせています。スマホ映像での精度は未検証です。診断・服薬判断には使えません。</p></div>
+<p class="desc" id="stats"></p><div id="research"><label><input type="checkbox" id="opt" checked>研究用の血圧推定を表示（最高・最低）</label><p class="small">全拍解析のみ、またはCNNを組み合わせた方式を選べます。スマホ映像での精度は未検証です。診断・服薬判断には使えません。</p></div>
 <table><thead><tr><th>解析 Hz</th><th>有効拍</th><th>脈拍 bpm</th><th class="bpcol" hidden>最高 / 最低<br>mmHg</th></tr></thead><tbody id="compare"></tbody></table>
 <p class="small" id="rateNote"></p>
 <details><summary>血圧計との比較（任意）</summary><p class="desc">入力値はCSVに記録します。推定に使用しません。</p><label>最高血圧 <input id="ref" type="number" min="40" max="300" placeholder="mmHg" style="width:110px"></label><label style="margin-top:10px">最低血圧 <input id="refD" type="number" min="20" max="200" placeholder="mmHg" style="width:110px"></label><p id="delta"></p></details>
@@ -61,4 +61,4 @@
 <p class="note">研究用の試作アプリです。医療機器ではありません。測定結果を診療や健康判断に使用しないでください。</p>
 </main>
 <dialog id="modal"><h2>Pulse Lens の使い方</h2><p>iPhoneではSafariで直接開きます。直接測定で映像が届かない場合は「標準カメラで撮影」を押し、指先を15秒撮影して完了してください。端末の設定により動画が保存される場合があります。直接測定では復元用に端末のメモリ内で一時録画し、処理後に破棄します。カメラの許可後、指が映るレンズを小窓で確認してください。準備時間は3秒、撮影は15秒です。LEDが使えない場合は明るい場所でお試しください。</p><p>動画解析では標準カメラの「スロー」で撮り、編集せず原本を選びます。記録されたfpsと取得枚数をご確認ください。15秒の240 fps原本は約3,600枚です。フレームを間引いた書き出し動画から元の情報は復元できません。</p><p>RGBの中央領域平均から、拍の形が安定した色を選びます。波形が弱いときは色や反転を切り替えて再解析できます。信号品質は拍の類似度と有効時間に基づく目安です。</p><p>波形の立ち上がり、局所形状、1拍を3つの山に分けた特徴、拍間隔のゆらぎを使って最高・最低血圧を推定します。属性ONで4項目がそろうと年齢・性別・身長・体重・BMIと波形から求めた脈拍も使います。入力した実測血圧は差の表示専用です。属性は撮影後も変更できます。CSVの時刻は秒、RGBは0〜255。年齢・性別・身長・体重だけをこのブラウザに保存します。年齢は入力時の値です。測定結果は保存しません。</p><button class="accent" id="closeHelp">閉じる</button></dialog>
-<script src="signal.js?v=22"></script><script src="regression.js?v=22"></script><script src="morphology.js?v=22"></script><script src="core.js?v=22"></script><script src="mov.js?v=3"></script><script src="profile.js?v=22"></script><script src="cnn.js?v=22"></script><script src="blend.js?v=22"></script><script src="app.js?v=22"></script></body></html>
+<script src="signal.js?v=22"></script><script src="regression.js?v=22"></script><script src="morphology.js?v=22"></script><script src="core.js?v=22"></script><script src="mov.js?v=3"></script><script src="profile.js?v=22"></script><script src="cnn.js?v=22"></script><script src="blend.js?v=221"></script><script src="app.js?v=221"></script></body></html>

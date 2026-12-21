@@ -298,7 +298,7 @@ function results(){
  el('summary').hidden=false
  const triple=el('blend').value==='triple'
  el('mixBox').hidden=!opt||!!record.demo
- text('weights',triple?'6区間 / 全拍 / CNN　最高 35 / 5 / 60%　最低 5 / 90 / 5%':'全拍 / CNN　最高 50 / 50%　最低 75 / 25%')
+ text('weights',el('blend').value==='all'?'最高・最低ともに全拍解析 100%（CNN・6区間なし）':triple?'6区間 / 全拍 / CNN　最高 35 / 5 / 60%　最低 5 / 90 / 5%':'全拍 / CNN　最高 50 / 50%　最低 75 / 25%')
  const f=record.main?.features
  text('usedBeats',f?'解析採用 '+f.count+' 拍（波形相関 0.90 以上）':'')
  if(record.main&&record.main.valid&&!record.demo)text('quality','有効 '+record.main.n+' 拍')
@@ -310,7 +310,7 @@ function results(){
  text('method',record.demo?'サンプル':!opt?'血圧非表示':est==null?'推定なし':(p.active?'脈波 ＋ 属性':'脈波のみ')+'・'+record.main.rate+' Hz')
  text('quickAttr',useProfile?'属性 ON':'属性 OFF')
  el('quickAttr').setAttribute('aria-checked',String(useProfile))
- text('resultNotice',record.demo?'合成波形です。血圧は表示しません。':!opt?'血圧の表示は「詳細・CSV」で変更できます。':est==null?(triple&&f?'6区間分の有効な波形が不足しています。全拍解析 ＋ CNN を選択してください。':f||!record.main?.valid?'血圧は推定できません。'+el('message').textContent:'推定に必要な波形が不足しています。指を安定させて再測定してください。'):(useProfile&&!p.active?'属性が未入力または範囲外のため、脈波のみを使用。':'')+'研究用の推定値です。高い血圧を低く見積もる傾向があります。スマホでの精度は未検証です。診断・服薬判断には使用できません。')
+ text('resultNotice',record.demo?'合成波形です。血圧は表示しません。':!opt?'血圧の表示は「詳細・CSV」で変更できます。':est==null?(triple&&f?'6区間分の有効な波形が不足しています。「全拍解析のみ」または「全拍解析 ＋ CNN」を選択してください。':f||!record.main?.valid?'血圧は推定できません。'+el('message').textContent:'推定に必要な波形が不足しています。指を安定させて再測定してください。'):(useProfile&&!p.active?'属性が未入力または範囲外のため、脈波のみを使用。':'')+'研究用の推定値です。高い血圧を低く見積もる傾向があります。スマホでの精度は未検証です。診断・服薬判断には使用できません。')
  el('compare').innerHTML=record.series.map(q=>{const [s,d]=selectedBP(q,p);return '<tr><td>'+q.rate+'</td><td>'+q.n+'</td><td>'+(q.valid?Math.round(q.hr):'—')+'</td>'+(opt?'<td>'+(s==null?'—':Math.round(s)+' / '+Math.round(d))+'</td>':'')+'</tr>'}).join('')
  text('rateNote','同じ映像から帯域を制限して比較。'+(record.series.some(q=>q.rate===240)?'240 Hzは波形と脈拍のみ。':'')+(est!=null&&opt?'上の推定値は'+record.main.rate+' Hzの結果です。':''))
  const diffs=[]

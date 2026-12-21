@@ -3,7 +3,7 @@
 const columns=(m,fn=avg)=>seq(m[0].length,k=>fn(m.map(r=>r[k])))
 function grid(x,rate){
  const [up,down,h]=signalParams[rate],mean=avg(x),n=x.length
- return seq(2100,i=>{
+ return seq(Math.round(n*1000/rate),i=>{
   let v=0,p=i*down,base=Math.floor(p/up)
   for(let j=base-10;j<=base+10;j++){
    const k=p-j*up+10*up
@@ -29,7 +29,7 @@ function peaks(x,distance,prom,height=-Infinity){
  }
  return out.sort((a,b)=>a-b)
 }
-function shape(x){
+function shape(x,target){
  const b=detrend(x),dyn=[],waves=[]
  for(const sigma of [6,16,32]){
   const rad=sigma*4,g=seq(2*rad+1,k=>Math.exp(-.5*((k-rad)/sigma)**2)),c=[]
@@ -51,6 +51,7 @@ function shape(x){
   }
   let ids=peaks(c[1],80,1.4,.65).filter(i=>i>=38&&i<384)
   if(!ids.length){let v=c[1].slice(38,384);ids=[38+v.indexOf(Math.max(...v))]}
+  if(target!=null){const start=Math.max(38,target-15),stop=Math.min(384,target+16),v=c[1].slice(start,stop);ids=[start+v.indexOf(Math.max(...v))]}
   waves.push(seq(300,j=>avg(ids.map(i=>c[j%4][i-38+2*Math.floor(j/4)]))))
  }
  return {dyn,waves:waves.flat()}
@@ -92,7 +93,7 @@ function pulseSegments(x,beats,rr,changes){
  rr.push(...t.filter(ok))
  for(let i=1;i<t.length;i++)if(ok(t[i])&&ok(t[i-1]))changes.push(t[i]-t[i-1])
  y=bpBand(x,0)
- let a=seq(263,i=>{
+ let a=seq(Math.ceil(x.length/8),i=>{
   let v=0
   for(let k=-80;k<=80;k++)v+=signalParams.dec[k+80]*(y[8*i+k]||0)
   return v
@@ -105,7 +106,7 @@ function pulseSegments(x,beats,rr,changes){
   const part=detrend(a.slice(l,r+1)),mx=Math.max(...part),pk=part.indexOf(mx)
   if(mx<.4||pk<5||pk>68||pk/d>.65)continue
   const v=part.map((e,j)=>e-part[0]-(part[d]-part[0])*j/d),m=Math.max(...v)
-  if(m>1e-9)beats.push({ms:d*8,y:seq(128,j=>Math.fround(interp(v,j*d/127)/m))})
+  if(m>1e-9)beats.push({l,r,v,ms:d*8,y:seq(128,j=>Math.fround(interp(v,j*d/127)/m))})
  }
 }
 // Reflective trust-region least squares with bounded amplitudes, peak times and widths.
@@ -224,15 +225,6 @@ function extractWindows(windows,rate){
  if(!gs.length)return null
  const stats=[rr.length>1?sd(rr)*Math.sqrt(rr.length/(rr.length-1)):null,changes.length?Math.sqrt(avg(changes.map(a=>a*a))):null,changes.length?med(changes.map(Math.abs)):null]
  return {blocks:[columns(dyn),up,localFeatures(up)],gauss:columns(gs,med),stats:stats.map(a=>a==null?null:Math.log1p(a)),hr:60000/avg(beats.map(b=>b.ms))}
-}
-function measurementFeatures(raw,rate,inv){
- const n=Math.round(rate*2.1)
- if(raw.length<3*n)return null
- const windows=seq(3,i=>{
-  const start=Math.round((raw.length-n)*(.2+.3*i))
-  return raw.slice(start,start+n).map(x=>x*inv)
- })
- return extractWindows(windows,rate)
 }
 // Explicit features of truncated Gaussian kernels. No participant vectors shipped.
 function predictPair(q,rate,profile){

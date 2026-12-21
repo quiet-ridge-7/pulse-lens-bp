@@ -18,6 +18,6 @@ function updateProfile(){
 }
 function selectedBP(q,p){
  if(!q?.valid||!q.features)return [null,null]
- const [a,b]=predictPair(q.features,q.rate,p)
+ const [a,b]=estimateBlend(q.features,q.rate,p,el('blend').value)
  return Number.isFinite(a)&&Number.isFinite(b)&&b>0&&Math.round(a)>Math.round(b)?[a,b]:[null,null]
 }

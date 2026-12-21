@@ -91,7 +91,7 @@ async function live(check){
  }
  let setting=track.getSettings().frameRate
  for(let i=3;i>0;i--){check();msg(torch+' ｜ 指を当ててください。'+i+'秒後に開始');await sleep(1000)}
- check();text('quality','測定中');text('legend','RGB ／ 直近240フレーム');msg(torch+' ｜ そのまま動かさないでください。')
+ check();text('quality','測定中');window.scrollTo(0,0);text('legend','RGB ／ 直近240フレーム');msg(torch+' ｜ そのまま動かさないでください。')
  const meta=await collect(s,track,check,torch,setting)
  Object.assign(meta,{requested:rate,accepted})
  return meta
@@ -266,7 +266,7 @@ function finish(meta){
  text('stats',meta.requested?cameraReport(meta,rows.length,actual,seconds)+' 取得時刻の空きから推定した欠落 '+lost+'枚（目標との差とは別）。':meta.note+'。'+(meta.slow?' 記録 '+rawFPS.toFixed(1)+' fpsを手動換算。欠落不明。':' 時刻間隔から推定した欠落 '+lost+' 枚。')+' 撮影時間 '+seconds.toFixed(2)+' 秒。')
  el('ref').disabled=el('refD').disabled=!!meta.demo
  compute()
- el('summary').scrollIntoView({block:'start',behavior:'instant'})
+ window.scrollTo(0,0)
 }
 function compute(){
  if(!record)return

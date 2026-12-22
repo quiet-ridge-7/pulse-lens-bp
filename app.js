@@ -34,7 +34,7 @@ function showPlot(n){
 }
 Array.from(el('plots').children).forEach((b,i)=>b.onclick=()=>showPlot(i))
 function setBusy(flag){
- busy=flag;for(let k of ['live','movie','demo','channel','rate','torch','speed','invert'])el(k).disabled=flag
+ busy=flag;for(let k of ['live','movie','demo','channel','rate','torch','wbLock','speed','invert'])el(k).disabled=flag
  el('stop').hidden=el('progress').hidden=!flag;el('start').hidden=flag;el('progress').value=0;el('nativeBtn').hidden=flag||!!mode
  text('stop',mode?'解析を中止':'中止してカメラを閉じる')
 }
@@ -70,6 +70,27 @@ function take(frame,t){
  if(performance.now()-lastPlot>110){lastPlot=performance.now();draw();text('count',rows.length+' フレーム')
  let d=t-rows[0][0];text('time',d.toFixed(1));if(d>.3)text('fps',((rows.length-1)/d).toFixed(1))}
 }
+async function lockWhiteBalance(track,enabled){
+ if(!enabled)return 'off'
+ try{
+  const modes=track.getCapabilities?.().whiteBalanceMode||[]
+  const current=track.getSettings()
+  if(current.whiteBalanceMode==='manual')return 'manual'
+  const mode=modes.includes('manual')?'manual':modes.includes('single-shot')?'single-shot':null
+  if(!mode||!track.applyConstraints)return 'unsupported'
+  const option={whiteBalanceMode:mode}
+  if(mode==='manual'&&current.colorTemperature>0)option.colorTemperature=current.colorTemperature
+  // Preserve the torch and capture constraints already selected for this stream.
+  const constraints=track.getConstraints?.()||{}
+  const advanced=[...(constraints.advanced||[]),option]
+  if(current.torch)advanced.unshift({torch:true})
+  const done=await Promise.race([track.applyConstraints({...constraints,advanced}).then(()=>true),sleep(1500).then(()=>false)])
+  return done&&track.getSettings().whiteBalanceMode===mode?mode:'unconfirmed'
+ }catch{return 'unconfirmed'}
+}
+function wbLabel(state){
+ return {off:'WBロック OFF',manual:'WBロック ON','single-shot':'WB 単発自動調整',unsupported:'WBロック非対応',unconfirmed:'WBロック未確認'}[state]
+}
 async function live(check){
  if(!navigator.mediaDevices?.getUserMedia)throw Error('Safariでこのページを直接開き、カメラを許可してください。')
  let rate=+el('rate').value===30?30:60
@@ -89,11 +110,16 @@ async function live(check){
  torch='ライト未確認・非対応'
  try{await Promise.race([track.applyConstraints({advanced:[{torch:true}]}),sleep(1500)]);if(track.getSettings().torch)torch='ライト ON'}catch{}
  }
- let setting=track.getSettings().frameRate
  for(let i=3;i>0;i--){check();msg(torch+' ｜ 指を当ててください。'+i+'秒後に開始');await sleep(1000)}
- check();text('quality','測定中');window.scrollTo(0,0);text('legend','RGB ／ 直近240フレーム');msg(torch+' ｜ そのまま動かさないでください。')
+ check()
+ const wb=await lockWhiteBalance(track,el('wbLock').checked)
+ check()
+ const settings=track.getSettings(),setting=settings.frameRate
+ if(el('torch').checked)torch=settings.torch?'ライト ON':'ライト未確認・非対応'
+ torch+=' ／ '+wbLabel(wb)
+ text('quality','測定中');window.scrollTo(0,0);text('legend','RGB ／ 直近240フレーム');msg(torch+' ｜ そのまま動かさないでください。')
  const meta=await collect(s,track,check,torch,setting)
- Object.assign(meta,{requested:rate,accepted})
+ Object.assign(meta,{requested:rate,accepted,wb})
  return meta
 }
 function backup(s){
@@ -298,7 +324,7 @@ function results(){
  el('summary').hidden=false
  const triple=el('blend').value==='triple'
  el('mixBox').hidden=!opt||!!record.demo
- text('weights',el('blend').value==='all'?'最高・最低ともに全拍解析 100%（CNN・6区間なし）':triple?'6区間 / 全拍 / CNN　最高 35 / 5 / 60%　最低 5 / 90 / 5%':'全拍 / CNN　最高 50 / 50%　最低 75 / 25%')
+ text('weights',el('blend').value==='ptt22'?'PTT 22人・座位の指先センサーで学習 ／ 個人校正なし':el('blend').value==='all'?'最高・最低ともに全拍解析 100%（CNN・6区間なし）':triple?'6区間 / 全拍 / CNN　最高 35 / 5 / 60%　最低 5 / 90 / 5%':'全拍 / CNN　最高 50 / 50%　最低 75 / 25%')
  const f=record.main?.features
  text('usedBeats',f?'解析採用 '+f.count+' 拍（波形相関 0.90 以上）':'')
  if(record.main&&record.main.valid&&!record.demo)text('quality','有効 '+record.main.n+' 拍')
@@ -332,7 +358,7 @@ el('save').onclick=()=>{
  vals.push(record.requested,record.accepted||'auto',record.setting??'',record.previewCount,record.videoCount??'',record.videoFPS??'',record.decoded??'',rows.length,record.requested*15)
  }
  const p=profileData()
- labels.push('model_version');vals.push('v2.2_'+el('blend').value);labels.push('selected_beats','wave_threshold');vals.push(record.main?.features?.count??'',0.9);labels.push('bp_mode');vals.push(!el('opt').checked?'hidden':selectedBP(record.main,p)[0]==null?'unavailable':p.active?'pulse_profile':'pulse_only')
+ labels.push('model_version','white_balance');vals.push(el('blend').value==='ptt22'?'v2.3_ptt22':'v2.2_'+el('blend').value,record.wb||'not_applicable');labels.push('selected_beats','wave_threshold');vals.push(record.main?.features?.count??'',0.9);labels.push('bp_mode');vals.push(!el('opt').checked?'hidden':selectedBP(record.main,p)[0]==null?'unavailable':p.active?'pulse_profile':'pulse_only')
  for(let a of record.series){const [s,d]=selectedBP(a,p);labels.push('bpm_'+a.rate,'beats_'+a.rate,'research_sbp_'+a.rate,'research_dbp_'+a.rate);vals.push(a.valid?a.hr.toFixed(2):'',a.n,el('opt').checked&&s!=null?s.toFixed(2):'',el('opt').checked&&d!=null?d.toFixed(2):'')}
  let csv=[labels.join(','),...rows.map((r,i)=>[i,record.originalTimes[i].toFixed(6),...r.map(n=>n.toFixed(6)),...vals].join(','))].join('\r\n')
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='pulse-'+Date.now()+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)

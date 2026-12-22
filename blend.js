@@ -54,9 +54,16 @@ function measurementFeatures(raw,rate,inv){
   const inputs=ok.map(cnnInput)
   return cachedCNN=cnnModels[rate].map(f=>columns(f.nets.map(net=>columns(inputs.map((ch,i)=>forwardCNN(net,ch,rr[i]/1000))))))
  }
- return {all,get cnn(){return getCNN()},count:ok.length,windowSignal:w}
+ return {all,ptt:pttFeatures(ok),get cnn(){return getCNN()},count:ok.length,windowSignal:w}
 }
 function estimateBlend(f,rate,p,mode){
+ if(mode==='ptt22'){
+  const model=ptt22[rate]?.[p.active?'profile':'wave']
+  if(!model||!f.ptt)return [null,null]
+  const x=p.active?[...f.ptt,...p.data]:f.ptt
+  const z=x.map((v,i)=>Math.max(-3,Math.min(3,(v-model.mu[i])/model.scale[i])))
+  return model.bias.map((b,j)=>b+sum(z.map((v,i)=>v*model.beta[i][j])))
+ }
  const all=predictPair(f.all,rate,p)
  if(mode==='all')return all
  const cnn=columns(f.cnn.map((pair,i)=>{
@@ -73,4 +80,12 @@ function estimateBlend(f,rate,p,mode){
   return [.35*six[0]+.05*all[0]+.60*cnn[0],.05*six[1]+.90*all[1]+.05*cnn[1]]
  }
  return [.50*all[0]+.50*cnn[0],.75*all[1]+.25*cnn[1]]
+}
+
+function pttFeatures(beats){
+ const wave=seq(128,i=>med(beats.map(b=>b.y[i])))
+ const ms=med(beats.map(b=>b.ms)),slope=grad(wave)
+ return [60000/ms,wave.indexOf(Math.max(...wave))/127,avg(wave),
+  ...[.25,.5,.75].map(a=>wave.filter(v=>v>=a).length/128),
+  Math.max(...slope),Math.min(...slope),...([32,48,64,80,96].map(i=>wave[i]))]
 }

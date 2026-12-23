@@ -57,8 +57,13 @@ function measurementFeatures(raw,rate,inv){
  return {all,ptt:pttFeatures(ok),get cnn(){return getCNN()},get ccc(){return cachedCCC||(cachedCCC=columns(ccc10.nets.map(net=>columns(ok.map((b,i)=>forwardCNN(net,cnnInput(b),rr[i]/1000))))))},count:ok.length,windowSignal:w}
 }
 function estimateBlend(f,rate,p,mode){
- // v2.4: waveform-only CNN (5 networks, ccc10.js). Profile is not used.
- if(mode==='ccc10')return f.ccc
+ // CNN (5 networks, ccc10.js). With a profile, a ridge step on [CNN output, profile] follows.
+ if(mode==='ccc10'){
+  if(!p.active)return f.ccc
+  const m=ccc10.profile,[age,bmi,sex,height,mass]=p.data
+  const z=[...f.ccc,age,sex,height,mass,bmi].map((v,i)=>Math.max(-3,Math.min(3,(v-m.mu[i])/m.scale[i])))
+  return m.bias.map((b,j)=>b+sum(z.map((v,i)=>v*m.beta[i][j])))
+ }
  if(mode==='ptt22'){
   const model=ptt22[rate]?.[p.active?'profile':'wave']
   if(!model||!f.ptt)return [null,null]

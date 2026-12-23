@@ -48,15 +48,17 @@ function measurementFeatures(raw,rate,inv){
  const up=columns(waves)
  const stats=[sd(rr)*Math.sqrt(rr.length/(rr.length-1)),delta.length?Math.sqrt(avg(delta.map(a=>a*a))):null,delta.length?med(delta.map(Math.abs)):null]
  const all={blocks:[columns(dyn),up,localFeatures(up)],gauss:columns(g,med),stats:stats.map(a=>a==null?null:Math.log1p(a)),hr:60000/avg(rr)}
- let cachedCNN
+ let cachedCNN,cachedCCC
  function getCNN(){
   if(cachedCNN)return cachedCNN
   const inputs=ok.map(cnnInput)
   return cachedCNN=cnnModels[rate].map(f=>columns(f.nets.map(net=>columns(inputs.map((ch,i)=>forwardCNN(net,ch,rr[i]/1000))))))
  }
- return {all,ptt:pttFeatures(ok),get cnn(){return getCNN()},count:ok.length,windowSignal:w}
+ return {all,ptt:pttFeatures(ok),get cnn(){return getCNN()},get ccc(){return cachedCCC||(cachedCCC=columns(ccc10.nets.map(net=>columns(ok.map((b,i)=>forwardCNN(net,cnnInput(b),rr[i]/1000))))))},count:ok.length,windowSignal:w}
 }
 function estimateBlend(f,rate,p,mode){
+ // v2.4: waveform-only CNN (5 networks, ccc10.js). Profile is not used.
+ if(mode==='ccc10')return f.ccc
  if(mode==='ptt22'){
   const model=ptt22[rate]?.[p.active?'profile':'wave']
   if(!model||!f.ptt)return [null,null]

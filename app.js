@@ -322,21 +322,22 @@ function results(){
  if(!record)return
  let opt=el('opt').checked,p=profileData(),[est,low]=selectedBP(record.main,p)
  el('summary').hidden=false
- const triple=el('blend').value==='triple'
+ const triple=el('blend').value==='triple',noAttr=el('blend').value==='ccc10'
  el('mixBox').hidden=!opt||!!record.demo
- text('weights',el('blend').value==='ptt22'?'PTT 22人・座位の指先センサーで学習 ／ 個人校正なし':el('blend').value==='all'?'最高・最低ともに全拍解析 100%（CNN・6区間なし）':triple?'6区間 / 全拍 / CNN　最高 35 / 5 / 60%　最低 5 / 90 / 5%':'全拍 / CNN　最高 50 / 50%　最低 75 / 25%')
+ text('weights',noAttr?'約660人の公開データで学習 ／ 属性は使いません ／ 個人校正なし':el('blend').value==='ptt22'?'PTT 22人・座位の指先センサーで学習 ／ 個人校正なし':el('blend').value==='all'?'最高・最低ともに全拍解析 100%（CNN・6区間なし）':triple?'6区間 / 全拍 / CNN　最高 35 / 5 / 60%　最低 5 / 90 / 5%':'全拍 / CNN　最高 50 / 50%　最低 75 / 25%')
  const f=record.main?.features
  text('usedBeats',f?'解析採用 '+f.count+' 拍（波形相関 0.90 以上）':'')
  if(record.main&&record.main.valid&&!record.demo)text('quality','有効 '+record.main.n+' 拍')
  
- el('highCell').hidden=el('lowCell').hidden=el('quickAttr').hidden=document.querySelector('.bpcol').hidden=!opt
+ el('highCell').hidden=el('lowCell').hidden=document.querySelector('.bpcol').hidden=!opt
+ el('quickAttr').hidden=!opt||noAttr
  text('highValue',opt&&est!=null?Math.round(est):'—')
  text('lowValue',opt&&est!=null?Math.round(low):'—')
  text('pulseValue',el('bpm').textContent)
- text('method',record.demo?'サンプル':!opt?'血圧非表示':est==null?'推定なし':(p.active?'脈波 ＋ 属性':'脈波のみ')+'・'+record.main.rate+' Hz')
+ text('method',record.demo?'サンプル':!opt?'血圧非表示':est==null?'推定なし':(p.active&&!noAttr?'脈波 ＋ 属性':'脈波のみ')+'・'+record.main.rate+' Hz')
  text('quickAttr',useProfile?'属性 ON':'属性 OFF')
  el('quickAttr').setAttribute('aria-checked',String(useProfile))
- text('resultNotice',record.demo?'合成波形です。血圧は表示しません。':!opt?'血圧の表示は「詳細・CSV」で変更できます。':est==null?(triple&&f?'6区間分の有効な波形が不足しています。「全拍解析のみ」または「全拍解析 ＋ CNN」を選択してください。':f||!record.main?.valid?'血圧は推定できません。'+el('message').textContent:'推定に必要な波形が不足しています。指を安定させて再測定してください。'):(useProfile&&!p.active?'属性が未入力または範囲外のため、脈波のみを使用。':'')+'研究用の推定値です。高い血圧を低く見積もる傾向があります。スマホでの精度は未検証です。診断・服薬判断には使用できません。')
+ text('resultNotice',record.demo?'合成波形です。血圧は表示しません。':!opt?'血圧の表示は「詳細・CSV」で変更できます。':est==null?(triple&&f?'6区間分の有効な波形が不足しています。「全拍解析のみ」または「全拍解析 ＋ CNN」を選択してください。':f||!record.main?.valid?'血圧は推定できません。'+el('message').textContent:'推定に必要な波形が不足しています。指を安定させて再測定してください。'):(useProfile&&!p.active&&!noAttr?'属性が未入力または範囲外のため、脈波のみを使用。':'')+'研究用の推定値です。高い血圧を低く見積もる傾向があります。スマホでの精度は未検証です。診断・服薬判断には使用できません。')
  el('compare').innerHTML=record.series.map(q=>{const [s,d]=selectedBP(q,p);return '<tr><td>'+q.rate+'</td><td>'+q.n+'</td><td>'+(q.valid?Math.round(q.hr):'—')+'</td>'+(opt?'<td>'+(s==null?'—':Math.round(s)+' / '+Math.round(d))+'</td>':'')+'</tr>'}).join('')
  text('rateNote','同じ映像から帯域を制限して比較。'+(record.series.some(q=>q.rate===240)?'240 Hzは波形と脈拍のみ。':'')+(est!=null&&opt?'上の推定値は'+record.main.rate+' Hzの結果です。':''))
  const diffs=[]
@@ -347,7 +348,7 @@ function results(){
  text('delta',diffs.length?'推定 − 実測　'+diffs.join('、'):'')
 
 }
-el('blend').onchange=results;el('channel').onchange=el('invert').onchange=compute;el('opt').onchange=el('ref').oninput=el('refD').oninput=results
+el('blend').onchange=updateProfile;el('channel').onchange=el('invert').onchange=compute;el('opt').onchange=el('ref').oninput=el('refD').oninput=results
 el('save').onclick=()=>{
  if(!record)return
  let ref=el('ref');if(!ref.reportValidity()||!el('refD').reportValidity())return
@@ -358,7 +359,7 @@ el('save').onclick=()=>{
  vals.push(record.requested,record.accepted||'auto',record.setting??'',record.previewCount,record.videoCount??'',record.videoFPS??'',record.decoded??'',rows.length,record.requested*15)
  }
  const p=profileData()
- labels.push('model_version','white_balance');vals.push(el('blend').value==='ptt22'?'v2.3_ptt22':'v2.2_'+el('blend').value,record.wb||'not_applicable');labels.push('selected_beats','wave_threshold');vals.push(record.main?.features?.count??'',0.9);labels.push('bp_mode');vals.push(!el('opt').checked?'hidden':selectedBP(record.main,p)[0]==null?'unavailable':p.active?'pulse_profile':'pulse_only')
+ labels.push('model_version','white_balance');vals.push(el('blend').value==='ccc10'?'v2.4_ccc10':el('blend').value==='ptt22'?'v2.3_ptt22':'v2.2_'+el('blend').value,record.wb||'not_applicable');labels.push('selected_beats','wave_threshold');vals.push(record.main?.features?.count??'',0.9);labels.push('bp_mode');vals.push(!el('opt').checked?'hidden':selectedBP(record.main,p)[0]==null?'unavailable':p.active&&el('blend').value!=='ccc10'?'pulse_profile':'pulse_only')
  for(let a of record.series){const [s,d]=selectedBP(a,p);labels.push('bpm_'+a.rate,'beats_'+a.rate,'research_sbp_'+a.rate,'research_dbp_'+a.rate);vals.push(a.valid?a.hr.toFixed(2):'',a.n,el('opt').checked&&s!=null?s.toFixed(2):'',el('opt').checked&&d!=null?d.toFixed(2):'')}
  let csv=[labels.join(','),...rows.map((r,i)=>[i,record.originalTimes[i].toFixed(6),...r.map(n=>n.toFixed(6)),...vals].join(','))].join('\r\n')
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='pulse-'+Date.now()+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)

@@ -13,7 +13,7 @@ function updateProfile(){
  text('useAttr',useProfile?'属性 ON':'属性 OFF')
  el('fields').hidden=el('profileFoot').hidden=!useProfile
  text('bmi','BMI '+(p.bmi?p.bmi.toFixed(1):'—'))
- text('hint',!useProfile?'脈波のみで推定します。':p.active?'属性と撮影時の脈拍を加えて推定します。':p.bad?'入力範囲を確認してください。現在は脈波のみです。':'4項目がそろうまでは脈波のみで推定します。')
+ text('hint',el('blend').value==='ccc10'?'選択中の推定モデル（CNN）は属性を使いません。':!useProfile?'脈波のみで推定します。':p.active?'属性と撮影時の脈拍を加えて推定します。':p.bad?'入力範囲を確認してください。現在は脈波のみです。':'4項目がそろうまでは脈波のみで推定します。')
  results()
 }
 function selectedBP(q,p){

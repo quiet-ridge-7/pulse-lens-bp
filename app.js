@@ -324,7 +324,7 @@ function results(){
  el('summary').hidden=false
  const triple=el('blend').value==='triple'
  el('mixBox').hidden=!opt||!!record.demo
- text('weights',el('blend').value==='ccc10'?(p.active?'CNN（約660人で学習）＋ 属性の式（263人で学習） ／ 個人校正なし':'CNN（約660人で学習）脈波のみ ／ 個人校正なし'):el('blend').value==='ptt22'?'PTT 22人・座位の指先センサーで学習 ／ 個人校正なし':el('blend').value==='all'?'最高・最低ともに全拍解析 100%（CNN・6区間なし）':triple?'6区間 / 全拍 / CNN　最高 35 / 5 / 60%　最低 5 / 90 / 5%':'全拍 / CNN　最高 50 / 50%　最低 75 / 25%')
+ text('weights',el('blend').value==='ccc10'?(p.active?'CNN（約1850人で学習）＋ 属性の式（263人で学習） ／ 個人校正なし':'CNN（約1850人で学習）脈波のみ ／ 個人校正なし'):el('blend').value==='ptt22'?'PTT 22人・座位の指先センサーで学習 ／ 個人校正なし':el('blend').value==='all'?'最高・最低ともに全拍解析 100%（CNN・6区間なし）':triple?'6区間 / 全拍 / CNN　最高 35 / 5 / 60%　最低 5 / 90 / 5%':'全拍 / CNN　最高 50 / 50%　最低 75 / 25%')
  const f=record.main?.features
  text('usedBeats',f?'解析採用 '+f.count+' 拍（波形相関 0.90 以上）':'')
  if(record.main&&record.main.valid&&!record.demo)text('quality','有効 '+record.main.n+' 拍')
@@ -358,7 +358,7 @@ el('save').onclick=()=>{
  vals.push(record.requested,record.accepted||'auto',record.setting??'',record.previewCount,record.videoCount??'',record.videoFPS??'',record.decoded??'',rows.length,record.requested*15)
  }
  const p=profileData()
- labels.push('model_version','white_balance');vals.push(el('blend').value==='ccc10'?'v2.5_ccc10':el('blend').value==='ptt22'?'v2.3_ptt22':'v2.2_'+el('blend').value,record.wb||'not_applicable');labels.push('selected_beats','wave_threshold');vals.push(record.main?.features?.count??'',0.9);labels.push('bp_mode');vals.push(!el('opt').checked?'hidden':selectedBP(record.main,p)[0]==null?'unavailable':p.active?'pulse_profile':'pulse_only')
+ labels.push('model_version','white_balance');vals.push(el('blend').value==='ccc10'?'v2.6_ccc10':el('blend').value==='ptt22'?'v2.3_ptt22':'v2.2_'+el('blend').value,record.wb||'not_applicable');labels.push('selected_beats','wave_threshold');vals.push(record.main?.features?.count??'',0.9);labels.push('bp_mode');vals.push(!el('opt').checked?'hidden':selectedBP(record.main,p)[0]==null?'unavailable':p.active?'pulse_profile':'pulse_only')
  for(let a of record.series){const [s,d]=selectedBP(a,p);labels.push('bpm_'+a.rate,'beats_'+a.rate,'research_sbp_'+a.rate,'research_dbp_'+a.rate);vals.push(a.valid?a.hr.toFixed(2):'',a.n,el('opt').checked&&s!=null?s.toFixed(2):'',el('opt').checked&&d!=null?d.toFixed(2):'')}
  let csv=[labels.join(','),...rows.map((r,i)=>[i,record.originalTimes[i].toFixed(6),...r.map(n=>n.toFixed(6)),...vals].join(','))].join('\r\n')
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='pulse-'+Date.now()+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
